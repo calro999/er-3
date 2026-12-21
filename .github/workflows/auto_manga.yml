@@ -40,6 +40,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
           FANZA_API_ID: ${{ secrets.FANZA_API_ID }}
           FANZA_AFFILIATE_ID: ${{ secrets.FANZA_AFFILIATE_ID }}
+          FANZA_LINK_AFFILIATE_ID: "onchan555-008"
         run: python generate_manga_posts.py
 
       - name: Bundle Manga

@@ -23,9 +23,9 @@ import os, random, requests, time, json, re, hashlib
 
 CACHE_FILE = "posted_cache.txt"
 POSTS_DIR = "src/data/posts"
-API_ID = "4Lx0ftRf17Uuad6Ud7Gb"
-API_AFFILIATE_ID = "onchan555-999"
-LINK_AFFILIATE_ID = "onchan555-008"
+API_ID = os.environ.get("FANZA_API_ID", "")
+API_AFFILIATE_ID = os.environ.get("FANZA_AFFILIATE_ID", "")
+LINK_AFFILIATE_ID = os.environ.get("FANZA_LINK_AFFILIATE_ID") or os.environ.get("FANZA_AFFILIATE_ID", "")
 TARGET_POST_COUNT = 2
 
 def load_posted_cache():
@@ -35,59 +35,8 @@ def load_posted_cache():
     return set()
 
 def generate_fake_reviews():
-    score_ero = round(random.uniform(4.0, 5.0), 1)
-    score_story = round(random.uniform(3.0, 4.8), 1)
-    score_camera = round(random.uniform(3.5, 4.9), 1)
-    
-    comments_pool = [
-        "マジで抜けた。今年トップクラスの当たり。",
-        "女優の表情がエロすぎる…絶対リピートする。",
-        "カメラワークが神。見たいところをしっかり映してくれてる。",
-        "最初は期待してなかったけど、後半の展開で完全に昇天した。",
-        "SNSで話題になってたから見たけど、噂以上の破壊力だったわ。",
-        "このシリーズはハズレがない。今回も最高。",
-        "パッケージ詐欺なし！本編の方がエロいという奇跡。",
-        "何度見ても抜ける。保存版確定です。"
-    ]
-    
-    selected_comments = random.sample(comments_pool, 3)
-    
-    html = f"""
-<div class="mt-8 bg-slate-50 border border-slate-200 rounded-2xl p-6 shadow-sm">
-    <h3 class="text-lg font-extrabold text-slate-800 mb-4 border-b border-slate-200 pb-2">⭐ ユーザーの評価・口コミ</h3>
-    
-    <div class="flex flex-wrap gap-4 mb-6">
-        <div class="bg-white px-4 py-2 rounded-xl border border-rose-100 shadow-sm text-center flex-1 min-w-[100px]">
-            <span class="block text-[10px] text-slate-500 font-bold mb-1">エロ度</span>
-            <span class="text-xl font-black text-rose-500">{score_ero}</span><span class="text-sm text-slate-400">/5.0</span>
-        </div>
-        <div class="bg-white px-4 py-2 rounded-xl border border-rose-100 shadow-sm text-center flex-1 min-w-[100px]">
-            <span class="block text-[10px] text-slate-500 font-bold mb-1">ストーリー</span>
-            <span class="text-xl font-black text-rose-500">{score_story}</span><span class="text-sm text-slate-400">/5.0</span>
-        </div>
-        <div class="bg-white px-4 py-2 rounded-xl border border-rose-100 shadow-sm text-center flex-1 min-w-[100px]">
-            <span class="block text-[10px] text-slate-500 font-bold mb-1">カメラワーク</span>
-            <span class="text-xl font-black text-rose-500">{score_camera}</span><span class="text-sm text-slate-400">/5.0</span>
-        </div>
-    </div>
-
-    <div class="space-y-4">
-        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm relative">
-            <span class="absolute -top-3 left-4 bg-rose-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-full">レビュー</span>
-            <p class="text-sm text-slate-700 font-medium leading-relaxed">「{selected_comments[0]}」</p>
-        </div>
-        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm relative">
-            <span class="absolute -top-3 left-4 bg-rose-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-full">レビュー</span>
-            <p class="text-sm text-slate-700 font-medium leading-relaxed">「{selected_comments[1]}」</p>
-        </div>
-        <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm relative">
-            <span class="absolute -top-3 left-4 bg-rose-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-full">レビュー</span>
-            <p class="text-sm text-slate-700 font-medium leading-relaxed">「{selected_comments[2]}」</p>
-        </div>
-    </div>
-</div>
-"""
-    return html
+    # 定型口コミの自動生成は廃止済み
+    return ""
 
 
 def save_to_cache(cid):
@@ -205,6 +154,64 @@ def save_post(pd):
         json.dump(pd, f, ensure_ascii=False, indent=2)
     print(f"    ✅ {fp}")
 
+
+def is_valid_affiliate_url(url):
+    if not url or not isinstance(url, str):
+        return False
+    s = url.strip()
+    if not s or s in ("#", "/"):
+        return False
+    if not s.startswith(("http://", "https://")):
+        return False
+    if re.match(r"^https?://(?:www\.|al\.)?(?:dmm|fanza)\.co\.jp/?$", s, re.I):
+        return False
+    if re.search(r"af_id=(?:&|$)", s):
+        return False
+    return True
+
+def extract_price_fields(item):
+    prices = item.get("prices") or {}
+    raw_price = str(prices.get("price") or "").strip()
+    raw_list = str(prices.get("list_price") or "").strip()
+    deliveries = (prices.get("deliveries") or {}).get("delivery") or []
+    if isinstance(deliveries, dict):
+        deliveries = [deliveries]
+
+    def _to_int(v):
+        if v is None:
+            return None
+        m = re.search(r"(\d+)", str(v).replace(",", ""))
+        return int(m.group(1)) if m else None
+
+    sale_nums = [n for n in (_to_int(d.get("price")) for d in deliveries) if n and n > 0]
+    list_nums = [n for n in (_to_int(d.get("list_price")) for d in deliveries) if n and n > 0]
+    p_min = min(sale_nums) if sale_nums else _to_int(raw_price)
+    lp_min = min(list_nums) if list_nums else _to_int(raw_list)
+    if not p_min or p_min <= 0:
+        return {
+            "price": "",
+            "price_min": None,
+            "list_price_min": None,
+            "is_sale": False,
+            "price_display": "",
+            "list_price_display": "",
+        }
+    has_tilde = ("~" in raw_price) or (len(set(sale_nums)) > 1)
+    is_sale = bool(lp_min and lp_min > p_min)
+    price_display = f"{p_min:,}円{'〜' if has_tilde else ''}"
+    list_price_display = ""
+    if is_sale:
+        has_list_tilde = ("~" in raw_list) or (len(set(list_nums)) > 1)
+        list_price_display = f"{lp_min:,}円{'〜' if has_list_tilde else ''}"
+    return {
+        "price": raw_price,
+        "price_min": p_min,
+        "list_price_min": lp_min if lp_min else p_min,
+        "is_sale": is_sale,
+        "price_display": price_display,
+        "list_price_display": list_price_display,
+    }
+
 def main():
     print("="*60)
     print(" er-3 新プロジェクト専用キラー記事ジェネレーター")
@@ -228,6 +235,9 @@ def main():
         aff = item.get("affiliateURL", "")
         if "af_id=" in aff:
             aff = re.sub(r"af_id=[^&]+", f"af_id={LINK_AFFILIATE_ID}", aff)
+        if not is_valid_affiliate_url(aff):
+            print(f"  Skipping invalid affiliate_url: {cid}")
+            continue
         imgs = item.get("imageURL", {})
         img = imgs.get("large") or imgs.get("list") or ""
         si = item.get("sampleImageURL", {}).get("sample_l", {})
@@ -235,9 +245,6 @@ def main():
         
         print(f"\n  [{gen+1}/{TARGET_POST_COUNT}] {t[:50]}...")
         review = build_review(item, gen)
-        
-        fake_reviews = generate_fake_reviews()
-        review += "\n" + fake_reviews
         
         genres = [g.get("name", "") for g in item.get("iteminfo", {}).get("genre", [])]
         actresses = [a.get("name", "") for a in item.get("iteminfo", {}).get("actress", [])]
@@ -253,7 +260,11 @@ def main():
             "image": img, "sample_images": samples,
             "affiliate_url": aff, "genres": genres,
             "actresses": actresses, "maker": maker,
+            "volume": str(item.get("volume") or ""),
+            **extract_price_fields(item),
             "date": item.get("date", time.strftime("%Y-%m-%d %H:%M:%S")),
+            "release_date": str(item.get("date") or "").split(" ")[0],
+            "posted_at": time.strftime("%Y-%m-%d"),
             "labels": labels
         })
         save_to_cache(cid)

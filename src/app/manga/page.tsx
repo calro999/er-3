@@ -123,7 +123,7 @@ export default function MangaTopPage() {
       {/* FANZA CTA */}
       <section className="text-center py-6">
         <a href="https://al.fanza.co.jp/?lurl=https%3A%2F%2Fbook.dmm.co.jp%2F&af_id=onchan555-003"
-          target="_blank" rel="noopener noreferrer"
+          target="_blank" rel="sponsored noopener"
           className="inline-block px-8 py-4 text-base font-extrabold text-white bg-gradient-to-r from-purple-500 via-purple-600 to-rose-500 rounded-xl shadow-md hover:opacity-90 transition">
           📚 FANZA漫画を全部チェックする
         </a>

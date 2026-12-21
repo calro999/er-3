@@ -137,17 +137,18 @@ export default async function MangaDetailPage({ params }: { params: Promise<{ id
                 ))}
               </div>
 
-              {post.tachiyomi_url ? (
-                <a href={post.tachiyomi_url} target="_blank" rel="noopener noreferrer"
-                  className="inline-block mt-2 px-6 py-3 text-sm font-black text-white bg-gradient-to-r from-purple-500 to-rose-500 hover:from-purple-400 hover:to-rose-400 rounded-xl shadow transition">
-                  📖 無料で試し読みする（FANZA）
+              <div className="flex flex-wrap gap-2 pt-2">
+                <a href={post.affiliate_url} target="_blank" rel="sponsored noopener"
+                  className="inline-block px-6 py-3 text-sm font-black text-white bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 rounded-xl shadow transition">
+                  🛒 FANZAで価格を確認して購入する
                 </a>
-              ) : (
-                <a href={post.affiliate_url} target="_blank" rel="noopener noreferrer"
-                  className="inline-block mt-2 px-6 py-3 text-sm font-black text-white bg-gradient-to-r from-purple-500 to-rose-500 hover:from-purple-400 hover:to-rose-400 rounded-xl shadow transition">
-                  📖 FANZAで読む（18禁）
-                </a>
-              )}
+                {post.tachiyomi_url && (
+                  <a href={post.tachiyomi_url} target="_blank" rel="sponsored noopener"
+                    className="inline-block px-4 py-3 text-xs font-bold text-purple-200 hover:text-white bg-white/10 border border-purple-400/30 rounded-xl transition">
+                    試し読み（サンプル）
+                  </a>
+                )}
+              </div>
             </div>
           </div>
         </section>
@@ -169,9 +170,9 @@ export default async function MangaDetailPage({ params }: { params: Promise<{ id
 
         {/* CTAボタン */}
         <section className="text-center py-6 space-y-3">
-          <a href={post.affiliate_url} target="_blank" rel="noopener noreferrer"
+          <a href={post.affiliate_url} target="_blank" rel="sponsored noopener"
             className="inline-block px-10 py-4 text-base font-black text-white bg-gradient-to-r from-purple-500 via-purple-600 to-rose-500 hover:from-purple-400 hover:to-rose-400 rounded-xl shadow-lg transition">
-            📖 今すぐFANZAで読む（全ページ）
+            🛒 FANZAで価格を確認して購入する ›
           </a>
           <p className="text-[10px] text-slate-400">※クリックするとFANZA（18禁公式サイト）へ遷移します</p>
         </section>

@@ -1,41 +1,27 @@
-import fs from "fs";
-import path from "path";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { censorText } from "@/lib/censor";
+import { getAllSummaryPosts, PostSummary } from "@/lib/posts";
+import { formatDisplayDate, getCardCtaLabel, isValidAffiliateUrl, isVrPost, parsePriceInfo } from "@/lib/postUtils";
 
-interface Post {
-  id: string; hinban?: string; title: string; review: string; image: string;
-  affiliate_url: string; genres: string[]; actresses: string[]; maker: string; date: string; labels: string[];
-}
+type Post = PostSummary;
 
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  const postsDir = path.join(process.cwd(), "src", "data", "posts");
-  if (!fs.existsSync(postsDir)) return [];
-  try {
-    const files = fs.readdirSync(postsDir).filter(f => f.endsWith(".json"));
-    const actressSet = new Set<string>();
-    for (const file of files) {
-      try {
-        const post: Post = JSON.parse(fs.readFileSync(path.join(postsDir, file), "utf-8"));
-        (post.actresses || []).forEach(a => actressSet.add(a));
-      } catch {}
-    }
-    return Array.from(actressSet).map(name => ({ name: encodeURIComponent(name) }));
-  } catch { return []; }
+  const posts = getAllSummaryPosts();
+  const actressSet = new Set<string>();
+  for (const post of posts) {
+    (post.actresses || []).forEach((a) => actressSet.add(a));
+  }
+  return Array.from(actressSet)
+    .filter((name) => name && encodeURIComponent(name).length <= 180)
+    .map((name) => ({ name: encodeURIComponent(name) }));
 }
 
 function getAllPosts(): Post[] {
-  const postsDir = path.join(process.cwd(), "src", "data", "posts");
-  if (!fs.existsSync(postsDir)) return [];
-  try {
-    return fs.readdirSync(postsDir).filter(f => f.endsWith(".json"))
-      .map(file => { try { return JSON.parse(fs.readFileSync(path.join(postsDir, file), "utf-8")) as Post; } catch { return null; } })
-      .filter(Boolean) as Post[];
-  } catch { return []; }
+  return getAllSummaryPosts();
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ name: string }> }): Promise<Metadata> {
@@ -135,12 +121,12 @@ export default async function ActressPage({ params }: { params: Promise<{ name: 
                 </div>
                 <div className="p-4 flex-grow flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5">
-                    <time className="text-[9px] font-bold text-slate-400" dateTime={post.date}>{post.date?.split(" ")[0]}</time>
+                    <time className="text-[9px] font-bold text-slate-400" dateTime={formatDisplayDate(post.posted_at || post.date)}>{formatDisplayDate(post.posted_at || post.date)}</time>
                     <h3 className="text-sm font-extrabold text-slate-800 leading-snug line-clamp-2">{post.title}</h3>
                   </div>
                   <div className="flex gap-2">
                     <Link href={`/posts/${post.id}`} className="flex-1 text-center text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 py-2 rounded-lg transition">レビューを読む</Link>
-                    <a href={post.affiliate_url} target="_blank" rel="noopener noreferrer" className="flex-1 text-center text-xs font-bold text-white bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-400 hover:to-rose-500 py-2 rounded-lg shadow transition">視聴する</a>
+                    {isValidAffiliateUrl(post.affiliate_url) && (<a href={post.affiliate_url} target="_blank" rel="sponsored noopener" className="flex-1 text-center text-xs font-bold text-white bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-pink-500 py-2 rounded-lg shadow transition">{getCardCtaLabel(post)}</a>)}
                   </div>
                 </div>
               </article>
@@ -169,7 +155,7 @@ export default async function ActressPage({ params }: { params: Promise<{ name: 
           </div>
         </section>
         <section className="text-center py-6">
-          <a href={`https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fsearch%2F-%2F%3Fsearchstr%3D${encodeURIComponent(actressName)}%2F&af_id=`} target="_blank" rel="noopener noreferrer"
+          <a href={`https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fsearch%2F-%2F%3Fsearchstr%3D${encodeURIComponent(actressName)}%2F&af_id=onchan555-008`} target="_blank" rel="sponsored noopener"
             className="inline-block px-8 py-4 text-base font-extrabold text-white bg-gradient-to-r from-rose-500 via-rose-600 to-pink-600 rounded-xl shadow-md transition duration-200">
             ✨ {actressName} の全作品をFANZAで見る
           </a>

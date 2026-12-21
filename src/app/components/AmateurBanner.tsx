@@ -73,7 +73,7 @@ export default function AmateurBanner({ bannerId, affiliateId }: AmateurBannerPr
             setTimeout(function() {
               var ins = document.querySelector('.widget-banner');
               if (ins && (!ins.children || ins.children.length === 0)) {
-                ins.innerHTML = '<a href="https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fdigital%2Fvideoa%2F&af_id=${affiliateId}" target="_blank" class="fallback-banner"><span style="font-size:24px;margin-bottom:8px;">🔥</span><strong style="font-size:14px;color:#f43f5e;">FANZA公式 動画配信コーナー</strong><span style="font-size:11px;color:#94a3b8;margin-top:6px;">最新のヒット作・限定作品を見る ›</span></a>';
+                ins.innerHTML = '<a href="https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fdigital%2Fvideoa%2F&af_id=${affiliateId}" target="_blank" rel="sponsored noopener" class="fallback-banner"><span style="font-size:24px;margin-bottom:8px;">🔥</span><strong style="font-size:14px;color:#f43f5e;">FANZA公式 動画配信コーナー</strong><span style="font-size:11px;color:#94a3b8;margin-top:6px;">最新のヒット作・限定作品を見る ›</span></a>';
               }
             }, 1200);
           </script>

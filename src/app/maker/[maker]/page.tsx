@@ -1,58 +1,25 @@
-import fs from "fs";
-import path from "path";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { censorText } from "@/lib/censor";
+import { getAllSummaryPosts, PostSummary } from "@/lib/posts";
+import { formatDisplayDate, getCardCtaLabel, isValidAffiliateUrl } from "@/lib/postUtils";
 
-interface Post {
-  id: string;
-  hinban?: string;
-  title: string;
-  review: string;
-  image: string;
-  affiliate_url: string;
-  genres: string[];
-  actresses: string[];
-  maker: string;
-  date: string;
-  labels: string[];
-}
+type Post = PostSummary;
 
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  const postsDir = path.join(process.cwd(), "src", "data", "posts");
-  if (!fs.existsSync(postsDir)) return [];
-  try {
-    const files = fs.readdirSync(postsDir).filter(f => f.endsWith(".json"));
-    const makerSet = new Set<string>();
-    for (const file of files) {
-      try {
-        const content = fs.readFileSync(path.join(postsDir, file), "utf-8");
-        const post: Post = JSON.parse(content);
-        if (post.maker) makerSet.add(post.maker);
-      } catch { /* skip */ }
-    }
-    return Array.from(makerSet).map(maker => ({ maker: encodeURIComponent(maker) }));
-  } catch {
-    return [];
+  const posts = getAllSummaryPosts();
+  const makerSet = new Set<string>();
+  for (const post of posts) {
+    if (post.maker) makerSet.add(post.maker);
   }
+  return Array.from(makerSet).map((maker) => ({ maker: encodeURIComponent(maker) }));
 }
 
 function getAllPosts(): Post[] {
-  const postsDir = path.join(process.cwd(), "src", "data", "posts");
-  if (!fs.existsSync(postsDir)) return [];
-  try {
-    return fs.readdirSync(postsDir)
-      .filter(f => f.endsWith(".json"))
-      .map(file => {
-        try {
-          return JSON.parse(fs.readFileSync(path.join(postsDir, file), "utf-8")) as Post;
-        } catch { return null; }
-      })
-      .filter(Boolean) as Post[];
-  } catch { return []; }
+  return getAllSummaryPosts();
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ maker: string }> }): Promise<Metadata> {
@@ -182,7 +149,7 @@ export default async function MakerPage({ params }: { params: Promise<{ maker: s
                 <div className="p-4 flex-grow flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[9px] font-bold text-slate-400">
-                      <time dateTime={post.date}>{post.date?.split(" ")[0]}</time>
+                      <time dateTime={formatDisplayDate(post.posted_at || post.date)}>{formatDisplayDate(post.posted_at || post.date)}</time>
                       {post.hinban && <span className="text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-100">{post.hinban}</span>}
                     </div>
                     <h3 className="text-sm font-extrabold text-slate-800 leading-snug line-clamp-2">{post.title}</h3>
@@ -194,7 +161,7 @@ export default async function MakerPage({ params }: { params: Promise<{ maker: s
                   </div>
                   <div className="flex gap-2">
                     <Link href={`/posts/${post.id}`} className="flex-1 text-center text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 py-2 rounded-lg transition">レビューを読む</Link>
-                    <a href={post.affiliate_url} target="_blank" rel="noopener noreferrer" className="flex-1 text-center text-xs font-bold text-white bg-gradient-to-r from-pink-500 to-pink-600 py-2 rounded-lg shadow transition">視聴する</a>
+                    {isValidAffiliateUrl(post.affiliate_url) && (<a href={post.affiliate_url} target="_blank" rel="sponsored noopener" className="flex-1 text-center text-xs font-bold text-white bg-gradient-to-r from-pink-500 to-pink-600 py-2 rounded-lg shadow transition">{getCardCtaLabel(post)}</a>)}
                   </div>
                 </div>
               </article>

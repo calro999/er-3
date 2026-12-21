@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     index: true, follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   },
-  referrer: "no-referrer",
+  referrer: "origin-when-cross-origin",
   alternates: {
     canonical: "/",
   },
@@ -55,7 +55,7 @@ export default function RootLayout({
     <html lang="ja" className="h-full">
       <head>
         <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/feed.xml" />
-        <meta name="referrer" content="no-referrer" />
+        <meta name="referrer" content="origin-when-cross-origin" />
         <link rel="preconnect" href="https://p.dmm.co.jp" />
         <link rel="preconnect" href="https://pics.dmm.co.jp" />
         <link rel="preconnect" href="https://cc3001.dmm.co.jp" />
@@ -87,50 +87,49 @@ export default function RootLayout({
           FOR ADULTS ONLY • 18歳未満の閲覧は固く禁止されています
         </div>
 
-        {/* プレミアムなクリーンガラスヘッダー */}
-        <header className="border-b border-slate-200 glass-header sticky top-0 z-50 py-3.5 px-6 shadow-sm">
-          <div className="max-w-6xl mx-auto flex items-center justify-between">
-            <a href="/" className="flex items-center gap-2 group">
-              <span className="text-xl font-black tracking-tight bg-gradient-to-r from-slate-900 via-rose-700 to-slate-800 bg-clip-text text-transparent group-hover:opacity-90 transition">
+        {/* プレミアムなクリーンガラスヘッダー（スマホでも1行スマート表示・横はみ出し防止） */}
+        <header className="border-b border-slate-200 glass-header sticky top-0 z-50 py-2.5 px-4 md:px-6 shadow-sm">
+          <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+            <a href="/" className="flex items-center gap-1.5 group flex-shrink-0">
+              <span className="text-base md:text-xl font-black tracking-tight bg-gradient-to-r from-slate-900 via-rose-700 to-slate-800 bg-clip-text text-transparent group-hover:opacity-90 transition whitespace-nowrap">
                 美女ギャルクロニクル
               </span>
-              <span className="text-[9px] font-bold tracking-widest text-slate-500 uppercase border border-slate-300 px-2 py-0.5 rounded-md bg-white">
+              <span className="hidden sm:inline text-[9px] font-bold tracking-widest text-slate-500 uppercase border border-slate-300 px-2 py-0.5 rounded-md bg-white whitespace-nowrap">
                 AMATEUR
               </span>
             </a>
-            <nav className="flex items-center gap-5 text-xs font-bold text-slate-500">
+            <nav className="flex items-center gap-2.5 md:gap-4 text-[11px] md:text-xs font-bold text-slate-500 whitespace-nowrap overflow-x-auto no-scrollbar">
               <a href="/" className="hover:text-slate-950 transition">Home</a>
               <span className="text-slate-300">/</span>
               <a href="/ranking" className="hover:text-rose-600 transition">ランキング</a>
               <span className="text-slate-300">/</span>
               <a href="/manga" className="hover:text-purple-600 transition font-black text-purple-600">📚漫画</a>
               <span className="text-slate-300">/</span>
-              <a href="https://haitoku.pages.dev/" target="_blank" rel="noopener noreferrer" className="hover:text-rose-600 transition text-rose-700 border border-rose-500/30 px-2 py-1 rounded">姉妹サイト: 深夜書斎</a>
+              <a href="https://haitoku.pages.dev/" target="_blank" rel="noopener noreferrer" className="hover:text-rose-600 transition text-rose-700 border border-rose-500/30 px-2 py-0.5 rounded text-[10px]">深夜書斎</a>
               <span className="text-slate-300">/</span>
-              <a href="https://er-2.pages.dev/" target="_blank" rel="noopener noreferrer" className="hover:text-rose-600 transition text-rose-700 border border-rose-500/30 px-2 py-1 rounded">姉妹サイト: バクロファイル</a>
-              <span className="text-slate-300">/</span>
-              <span className="text-[10px] bg-rose-500 text-white font-black px-2 py-0.5 rounded">
+              <a href="https://er-2.pages.dev/" target="_blank" rel="noopener noreferrer" className="hover:text-rose-600 transition text-rose-700 border border-rose-500/30 px-2 py-0.5 rounded text-[10px]">バクロファイル</a>
+              <span className="text-[10px] bg-rose-500 text-white font-black px-1.5 py-0.5 rounded flex-shrink-0">
                 R-18
               </span>
             </nav>
           </div>
         </header>
 
-        {/* メインコンテンツ */}
-        <div className="flex-grow w-full relative flex justify-center items-start">
+        {/* メインコンテンツ（サイドバナーは十分な横幅がある画面のみflex横並び配置し本文との重なりを完全防止） */}
+        <div className="flex-grow w-full flex justify-center items-start gap-6 px-4">
           {/* 左サイド追従バナー */}
-          <aside className="hidden xl:flex flex-col fixed left-4 top-24 w-[270px] z-30 space-y-6 items-center">
+          <aside className="hidden min-[1760px]:flex flex-col shrink-0 w-[270px] sticky top-24 py-8 space-y-6 items-center">
             <AmateurBanner affiliateId="onchan555-008" bannerId="1082_300_250" />
             <AmateurBanner affiliateId="onchan555-008" bannerId="377_300_250" />
             <AmateurBanner affiliateId="onchan555-008" bannerId="1980_300_250" />
           </aside>
 
-          <main className="flex-grow max-w-6xl w-full mx-auto px-4 py-8 md:py-12">
+          <main className="flex-grow min-w-0 max-w-6xl w-full mx-auto py-8 md:py-12">
             {children}
           </main>
 
           {/* 右サイド追従バナー */}
-          <aside className="hidden xl:flex flex-col fixed right-4 xl:right-[calc((100vw-1152px)/4-135px)] top-24 w-[270px] z-30 space-y-6 items-center">
+          <aside className="hidden min-[1760px]:flex flex-col shrink-0 w-[270px] sticky top-24 py-8 space-y-6 items-center">
             <AmateurBanner affiliateId="onchan555-008" bannerId="75_300_250" />
             <AmateurBanner affiliateId="onchan555-008" bannerId="68_300_250" />
             <AmateurBanner affiliateId="onchan555-008" bannerId="1506_300_250" />

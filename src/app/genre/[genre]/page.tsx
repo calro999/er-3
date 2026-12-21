@@ -1,41 +1,25 @@
-import fs from "fs";
-import path from "path";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { censorText } from "@/lib/censor";
+import { getAllSummaryPosts, PostSummary } from "@/lib/posts";
+import { getCardCtaLabel, isValidAffiliateUrl } from "@/lib/postUtils";
 
-interface Post {
-  id: string; hinban?: string; title: string; review: string; image: string;
-  affiliate_url: string; genres: string[]; actresses: string[]; maker: string; date: string; labels: string[];
-}
+type Post = PostSummary;
 
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  const postsDir = path.join(process.cwd(), "src", "data", "posts");
-  if (!fs.existsSync(postsDir)) return [];
-  try {
-    const files = fs.readdirSync(postsDir).filter(f => f.endsWith(".json"));
-    const genreSet = new Set<string>();
-    for (const file of files) {
-      try {
-        const post: Post = JSON.parse(fs.readFileSync(path.join(postsDir, file), "utf-8"));
-        (post.genres || []).forEach(g => genreSet.add(g));
-      } catch {}
-    }
-    return Array.from(genreSet).map(genre => ({ genre: encodeURIComponent(genre) }));
-  } catch { return []; }
+  const posts = getAllSummaryPosts();
+  const genreSet = new Set<string>();
+  for (const post of posts) {
+    (post.genres || []).forEach((g) => genreSet.add(g));
+  }
+  return Array.from(genreSet).map((genre) => ({ genre: encodeURIComponent(genre) }));
 }
 
 function getAllPosts(): Post[] {
-  const postsDir = path.join(process.cwd(), "src", "data", "posts");
-  if (!fs.existsSync(postsDir)) return [];
-  try {
-    return fs.readdirSync(postsDir).filter(f => f.endsWith(".json"))
-      .map(file => { try { return JSON.parse(fs.readFileSync(path.join(postsDir, file), "utf-8")) as Post; } catch { return null; } })
-      .filter(Boolean) as Post[];
-  } catch { return []; }
+  return getAllSummaryPosts();
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ genre: string }> }): Promise<Metadata> {
@@ -139,7 +123,7 @@ export default async function GenrePage({ params }: { params: Promise<{ genre: s
                   </div>
                   <div className="flex gap-2">
                     <Link href={`/posts/${post.id}`} className="flex-1 text-center text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 py-2 rounded-lg transition">レビューを読む</Link>
-                    <a href={post.affiliate_url} target="_blank" rel="noopener noreferrer" className="flex-1 text-center text-xs font-bold text-white bg-gradient-to-r from-rose-500 to-rose-600 py-2 rounded-lg shadow transition">視聴する</a>
+                    {isValidAffiliateUrl(post.affiliate_url) && (<a href={post.affiliate_url} target="_blank" rel="sponsored noopener" className="flex-1 text-center text-xs font-bold text-white bg-gradient-to-r from-rose-500 to-rose-600 py-2 rounded-lg shadow transition">{getCardCtaLabel(post)}</a>)}
                   </div>
                 </div>
               </article>
@@ -155,7 +139,7 @@ export default async function GenrePage({ params }: { params: Promise<{ genre: s
           </section>
         )}
         <section className="text-center py-6">
-          <a href={`https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fsearch%2F-%2F%3Fsearchstr%3D${encodeURIComponent(genreName)}%2F&af_id=`} target="_blank" rel="noopener noreferrer"
+          <a href={`https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fsearch%2F-%2F%3Fsearchstr%3D${encodeURIComponent(genreName)}%2F&af_id=onchan555-008`} target="_blank" rel="sponsored noopener"
             className="inline-block px-8 py-4 text-base font-extrabold text-white bg-gradient-to-r from-rose-500 via-rose-600 to-pink-600 rounded-xl shadow-md transition duration-200">
             🔥 {genreName} の作品をFANZAで全部見る
           </a>

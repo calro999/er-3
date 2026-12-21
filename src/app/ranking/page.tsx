@@ -1,12 +1,9 @@
-import fs from "fs";
-import path from "path";
 import Link from "next/link";
 import { Metadata } from "next";
+import { getAllSummaryPosts, PostSummary } from "@/lib/posts";
+import { getCardCtaLabel, isValidAffiliateUrl } from "@/lib/postUtils";
 
-interface Post {
-  id: string; hinban?: string; title: string; image: string; affiliate_url: string;
-  genres: string[]; actresses: string[]; maker: string; date: string;
-}
+type Post = PostSummary;
 
 export const metadata: Metadata = {
   title: "禁断の美女ギャルクロニクル【美女・ギャル系AV 人気ランキング 2026】",
@@ -27,13 +24,7 @@ export const metadata: Metadata = {
 };
 
 function getAllPosts(): Post[] {
-  const postsDir = path.join(process.cwd(), "src", "data", "posts");
-  if (!fs.existsSync(postsDir)) return [];
-  try {
-    return fs.readdirSync(postsDir).filter(f => f.endsWith(".json"))
-      .map(file => { try { return JSON.parse(fs.readFileSync(path.join(postsDir, file), "utf-8")) as Post; } catch { return null; } })
-      .filter(Boolean) as Post[];
-  } catch { return []; }
+  return getAllSummaryPosts();
 }
 
 export default function RankingPage() {
@@ -116,7 +107,7 @@ export default function RankingPage() {
                 </div>
                 <div className="flex-shrink-0 flex gap-2">
                   <Link href={`/posts/${post.id}`} className="text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 px-3 py-2 rounded-lg transition whitespace-nowrap">レビュー</Link>
-                  <a href={post.affiliate_url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-white bg-gradient-to-r from-rose-500 to-rose-600 px-3 py-2 rounded-lg shadow transition whitespace-nowrap">視聴</a>
+                  {isValidAffiliateUrl(post.affiliate_url) && (<a href={post.affiliate_url} target="_blank" rel="sponsored noopener" className="text-xs font-bold text-white bg-gradient-to-r from-rose-500 to-rose-600 px-3 py-2 rounded-lg shadow transition whitespace-nowrap">{getCardCtaLabel(post)}</a>)}
                 </div>
               </article>
             ))}
