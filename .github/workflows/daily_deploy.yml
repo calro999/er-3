@@ -1,0 +1,51 @@
+name: Daily Deploy (er-3)
+
+on:
+  schedule:
+    # 毎日 05:00 JST (= 20:00 UTC) に実行 / cron: '0 20 * * *'
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  daily-deploy:
+    name: Trigger Cloudflare Pages Deploy Hook
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger Deploy Hook and verify HTTP 2xx
+        shell: bash
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DEPLOY_HOOK_URL:-}" ]; then
+            echo "::error::Secret CLOUDFLARE_DEPLOY_HOOK_URL is not configured. Register the Cloudflare Pages Deploy Hook URL in GitHub Repository Secrets."
+            exit 1
+          fi
+
+          set +e
+          http_status="$(curl -s -X POST \
+            --connect-timeout 15 \
+            --max-time 60 \
+            -o /dev/null \
+            -w '%{http_code}' \
+            "$DEPLOY_HOOK_URL")"
+          curl_exit=$?
+          set -e
+
+          if [ "${curl_exit}" -ne 0 ]; then
+            echo "::error::curl failed while calling Cloudflare Pages Deploy Hook (exit code: ${curl_exit}, HTTP status: ${http_status:-none})"
+            exit 1
+          fi
+
+          echo "Deploy Hook HTTP status: ${http_status}"
+
+          if ! [[ "${http_status}" =~ ^2[0-9]{2}$ ]]; then
+            echo "::error::Cloudflare Pages Deploy Hook failed with non-2xx HTTP status: ${http_status}"
+            exit 1
+          fi
+
+          echo "Cloudflare Pages Deploy Hook triggered successfully (HTTP ${http_status})."
